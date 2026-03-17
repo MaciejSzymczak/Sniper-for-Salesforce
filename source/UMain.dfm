@@ -5,7 +5,7 @@ object FSniper: TFSniper
   Height = 685
   Caption = 
     'SNIPER for Salesforce.                Apex Code Mass Execution, ' +
-    'version 2026.03.17'
+    'version 2026.03.18'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

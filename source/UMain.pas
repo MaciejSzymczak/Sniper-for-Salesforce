@@ -387,6 +387,16 @@ var f : textfile;
     parameter8 : string;
     parameter9 : string;
     parameter10 : string;
+    parameter11 : string;
+    parameter12 : string;
+    parameter13 : string;
+    parameter14 : string;
+    parameter15 : string;
+    parameter16 : string;
+    parameter17 : string;
+    parameter18 : string;
+    parameter19 : string;
+    parameter20 : string;
 
 begin
   timestampDir := workingDir.text + '/' + DateToYYYYMMDD_HHMMSSMI(now);
@@ -445,6 +455,16 @@ begin
     parameter8 := ExtractWord(8, currLine, [',',';']);
     parameter9 := ExtractWord(9, currLine, [',',';']);
     parameter10:= ExtractWord(10,currLine, [',',';']);
+    parameter11:= ExtractWord(11,currLine, [',',';']);
+    parameter12:= ExtractWord(12,currLine, [',',';']);
+    parameter13:= ExtractWord(13,currLine, [',',';']);
+    parameter14:= ExtractWord(14,currLine, [',',';']);
+    parameter15:= ExtractWord(15,currLine, [',',';']);
+    parameter16:= ExtractWord(16,currLine, [',',';']);
+    parameter17:= ExtractWord(17,currLine, [',',';']);
+    parameter18:= ExtractWord(18,currLine, [',',';']);
+    parameter19:= ExtractWord(19,currLine, [',',';']);
+    parameter20:= ExtractWord(20,currLine, [',',';']);
 
     headerText := StringReplace(headerText, ':parameter1', parameter1, [rfReplaceAll]);
     headerText := StringReplace(headerText, ':parameter2', parameter2, [rfReplaceAll]);
@@ -456,6 +476,16 @@ begin
     headerText := StringReplace(headerText, ':parameter8', parameter8, [rfReplaceAll]);
     headerText := StringReplace(headerText, ':parameter9', parameter9, [rfReplaceAll]);
     headerText := StringReplace(headerText, ':parameter10', parameter10, [rfReplaceAll]);
+    headerText := StringReplace(headerText, ':parameter11', parameter11, [rfReplaceAll]);
+    headerText := StringReplace(headerText, ':parameter12', parameter12, [rfReplaceAll]);
+    headerText := StringReplace(headerText, ':parameter13', parameter13, [rfReplaceAll]);
+    headerText := StringReplace(headerText, ':parameter14', parameter14, [rfReplaceAll]);
+    headerText := StringReplace(headerText, ':parameter15', parameter15, [rfReplaceAll]);
+    headerText := StringReplace(headerText, ':parameter16', parameter16, [rfReplaceAll]);
+    headerText := StringReplace(headerText, ':parameter17', parameter17, [rfReplaceAll]);
+    headerText := StringReplace(headerText, ':parameter18', parameter18, [rfReplaceAll]);
+    headerText := StringReplace(headerText, ':parameter19', parameter19, [rfReplaceAll]);
+    headerText := StringReplace(headerText, ':parameter20', parameter20, [rfReplaceAll]);
 
     if (Header.Text=headerText) then
      //no params

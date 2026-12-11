@@ -1,31 +1,62 @@
-<h1 align="center">Hi 👋, I'm Sniper</h1>
-<h3 align="center">Sniper - the tool to execute Salesforce apex code in series</h3>
-Think about it as an extension of the Dataloader. </br>
-The Dataloader simply uploads series of records whereas Sniper executes given apex code for series of records. </br>
-Examples? Locking a pack of opportunities, merging long list of contacts, executing assignment process, performing not trivial data fixes that require apex. </br>
-It as as easy as it looks and help save lots of time. Enjoy it!</br>
-</br>
-Here is fine example what you can do with Sniper:</br> 
-<table style="border: 1px solid black;"><tr><td>
-Approval.lock('0064J000005Qk7cQAC');</br> 
-Approval.lock('0064J000005Qk7dQAC');</br> 
-Approval.lock('0064J000005Qk7eQAC');</br> 
-Approval.lock('0064J000005Qk7fQAC');</br> 
-Approval.lock('0064J000005Qk7gQAC');</br> 
-</td></tr></table>
+<h1 align="center">🎯 Sniper for Salesforce</h1>
+<p align="center"><b>Run Apex code for a series of records, quickly and safely.</b></p>
 
-</br>
-<h3 align="left">How to install it:</h3>
-Just download the <a href="https://github.com/MaciejSzymczak/Sniper-for-Salesforce/tree/main/source/install.exe" target="blank">install.exe</a> and run it on you Windows machine.</br>
-</br>
-<h3 align="left">Connect with me:</h3>
-<a href="https://www.linkedin.com/in/maciej-szymczak-a818a011/" target="blank">LinkedIn</a>
+---
 
-<video width="320" height="240" controls>
-<source src="https://github.com/MaciejSzymczak/Sniper-for-Salesforce/blob/main/doc/Sniper.mp4" type="video/mp4">
-Your browser does not support the video tag.
-</video>
+## What is Sniper?
 
+Think of Sniper as an extension of **Data Loader**:
 
+| Tool            | What it does                                        |
+|-----------------|-----------------------------------------------------|
+| **Data Loader** | Uploads a series of records                         |
+| **Sniper**      | Runs the Apex code you give it for a series of records |
 
+### Typical use cases
 
+- 🔒 Locking a batch of opportunities
+- 🔗 Merging a long list of contacts
+- 🔁 Running assignment rules
+- 🛠️ Data fixes that need Apex, not just a field update
+
+It is as easy as it looks, and it saves a lot of time.
+
+## Example
+
+```apex
+Approval.lock('0064J000005Qk7cQAC');
+Approval.lock('0064J000005Qk7dQAC');
+Approval.lock('0064J000005Qk7eQAC');
+Approval.lock('0064J000005Qk7fQAC');
+Approval.lock('0064J000005Qk7gQAC');
+```
+
+Sniper runs each line for you, one after another.
+
+## Requirements
+
+- Windows
+- A Salesforce user with **API Enabled**
+
+> [!IMPORTANT]
+> **Your Salesforce user requires the permission "Use Any API Client".**
+> Without it, login with username, password and security token is blocked.
+> Assign it through a permission set: Setup → Permission Sets → System Permissions → **Use Any API Client**.
+
+## Installation
+
+1. Download [install.exe](https://github.com/MaciejSzymczak/Sniper-for-Salesforce/tree/main/source/install.exe).
+2. Run it on your Windows machine.
+3. Log in with your Salesforce username, password and security token.
+
+## Demo
+
+▶️ [Watch the demo video](https://github.com/MaciejSzymczak/Sniper-for-Salesforce/blob/main/doc/Sniper.mp4)
+
+## Contact
+
+💼 [Maciej Szymczak on LinkedIn](https://www.linkedin.com/in/maciej-szymczak-a818a011/)
+
+---
+
+<p align="center">Enjoy it! 🚀</p>

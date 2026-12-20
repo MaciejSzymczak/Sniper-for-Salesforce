@@ -5,7 +5,7 @@ object FSniper: TFSniper
   Height = 685
   Caption = 
     'SNIPER for Salesforce.                Apex Code Mass Execution, ' +
-    'version 2026.03.18'
+    'version 2026.12.19'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -100,7 +100,7 @@ object FSniper: TFSniper
           Left = 176
           Top = 56
           Width = 721
-          Height = 281
+          Height = 289
           TabOrder = 0
           object Label3: TLabel
             Left = 128
@@ -143,16 +143,16 @@ object FSniper: TFSniper
           end
           object Label8: TLabel
             Left = 40
-            Top = 256
-            Width = 663
+            Top = 264
+            Width = 608
             Height = 16
             Caption = 
-              'Your password is NOT sent to any cloud but Salesforce. It is sto' +
-              'red in file config.bat in folder you specify in step 3.'
+              'Your password / OAuth tokens go to Salesforce only. They are sto' +
+              'red in the folder you specify in step 3.'
           end
           object Label9: TLabel
             Left = 176
-            Top = 80
+            Top = 64
             Width = 277
             Height = 16
             Caption = 'Provide login access to your Salesforce'
@@ -176,6 +176,40 @@ object FSniper: TFSniper
             Font.Style = [fsBold]
             ParentFont = False
           end
+          object OAuthStatus: TLabel
+            Left = 216
+            Top = 176
+            Width = 497
+            Height = 13
+            AutoSize = False
+            Caption = 'Not logged in.'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clWindowText
+            Font.Height = -11
+            Font.Name = 'MS Sans Serif'
+            Font.Style = []
+            ParentFont = False
+            Visible = False
+          end
+          object OAuthCallbackInfo: TLabel
+            Left = 216
+            Top = 222
+            Width = 489
+            Height = 39
+            AutoSize = False
+            Caption = 
+              'The login opens in your browser (like Salesforce CLI / Data Load' +
+              'er). Salesforce Url: https://login.salesforce.com, https://test.' +
+              'salesforce.com or your My Domain.'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clGrayText
+            Font.Height = -11
+            Font.Name = 'MS Sans Serif'
+            Font.Style = []
+            ParentFont = False
+            Visible = False
+            WordWrap = True
+          end
           object url: TEdit
             Left = 216
             Top = 112
@@ -192,6 +226,7 @@ object FSniper: TFSniper
             ParentFont = False
             TabOrder = 0
             Text = 'https://login.salesforce.com'
+            OnChange = OAuthParamsChange
           end
           object User: TEdit
             Left = 216
@@ -261,6 +296,101 @@ object FSniper: TFSniper
             PasswordChar = '*'
             TabOrder = 4
             OnChange = PasswordChange
+          end
+          object AuthPassword: TRadioButton
+            Left = 216
+            Top = 88
+            Width = 193
+            Height = 17
+            Caption = 'Password + security token'
+            Checked = True
+            TabOrder = 5
+            TabStop = True
+            OnClick = AuthModeClick
+          end
+          object AuthOAuth: TRadioButton
+            Left = 416
+            Top = 88
+            Width = 241
+            Height = 17
+            Caption = 'OAuth (login in the browser)'
+            TabOrder = 6
+            OnClick = AuthModeClick
+          end
+          object PasswordInfo: TPanel
+            Left = 492
+            Top = 112
+            Width = 217
+            Height = 129
+            BevelOuter = bvNone
+            BorderStyle = bsSingle
+            Color = clInfoBk
+            TabOrder = 10
+            object PasswordInfoTitle: TLabel
+              Left = 8
+              Top = 6
+              Width = 199
+              Height = 41
+              AutoSize = False
+              Caption = 'Your Salesforce user requires the permission "Use Any API Client".'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -11
+              Font.Name = 'MS Sans Serif'
+              Font.Style = [fsBold]
+              ParentFont = False
+              WordWrap = True
+            end
+            object PasswordInfoText: TLabel
+              Left = 8
+              Top = 46
+              Width = 199
+              Height = 77
+              AutoSize = False
+              Caption = 
+                'Without it, login with username, password and security token is' +
+                ' blocked. Assign it through a permission set: Setup > Permission' +
+                ' Sets > System Permissions > Use Any API Client.'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = clWindowText
+              Font.Height = -11
+              Font.Name = 'MS Sans Serif'
+              Font.Style = []
+              ParentFont = False
+              WordWrap = True
+            end
+          end
+          object OAuthLogoutBtn: TButton
+            Left = 488
+            Top = 144
+            Width = 97
+            Height = 25
+            Caption = 'Logout'
+            TabOrder = 8
+            Visible = False
+            OnClick = OAuthLogoutBtnClick
+          end
+          object AutoLogout: TCheckBox
+            Left = 216
+            Top = 197
+            Width = 489
+            Height = 17
+            Caption = 'Log out automatically when run.bat finishes (recommended)'
+            Checked = True
+            State = cbChecked
+            TabOrder = 9
+            Visible = False
+            OnClick = AutoLogoutClick
+          end
+          object OAuthLoginBtn: TButton
+            Left = 216
+            Top = 144
+            Width = 265
+            Height = 25
+            Caption = 'Login with Salesforce'
+            TabOrder = 7
+            Visible = False
+            OnClick = OAuthLoginBtnClick
           end
         end
       end

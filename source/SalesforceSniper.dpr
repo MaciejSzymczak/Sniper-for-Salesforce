@@ -2,7 +2,8 @@ program SalesforceSniper;
 
 uses
   Forms,
-  UMain in 'UMain.pas' {FSniper};
+  UMain in 'UMain.pas' {FSniper},
+  USalesforceOAuth in 'USalesforceOAuth.pas';
 
 {$R *.res}
 

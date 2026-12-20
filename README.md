@@ -21,6 +21,8 @@ Think of Sniper as an extension of **Data Loader**:
 
 It is as easy as it looks, and it saves a lot of time.
 
+Sniper is **free** to use.
+
 ## Example
 
 ```apex
@@ -36,22 +38,19 @@ Sniper runs each line for you, one after another.
 ## Requirements
 
 - Windows
-- A Salesforce user with **API Enabled**
-
-> [!IMPORTANT]
-> **Your Salesforce user requires the permission "Use Any API Client".**
-> Without it, login with username, password and security token is blocked.
-> Assign it through a permission set: Setup → Permission Sets → System Permissions → **Use Any API Client**.
 
 ## Installation
 
 1. Download [install.exe](https://github.com/MaciejSzymczak/Sniper-for-Salesforce/tree/main/source/install.exe).
 2. Run it on your Windows machine.
-3. Log in with your Salesforce username, password and security token.
+3. Log in in your browser (OAuth) or with your Salesforce username, password and security token.
 
 ## Demo
 
 ▶️ [Watch the demo video](https://github.com/MaciejSzymczak/Sniper-for-Salesforce/blob/main/doc/Sniper.mp4)
+
+> [!NOTE]
+> The video was recorded with an older version of Sniper. The current version can also log in with **OAuth** (in your browser, with MFA / SSO, no password or security token needed); the video does not show this yet.
 
 ## Contact
 

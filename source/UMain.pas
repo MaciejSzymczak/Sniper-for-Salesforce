@@ -5,7 +5,7 @@ interface
 uses
   Windows, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, StdCtrls, Buttons, ExtCtrls, Menus, shellApi, registry, Mask,
-  ToolEdit, FileCtrl, Math, ComCtrls;
+  ToolEdit, FileCtrl, Math, ComCtrls, USalesforceOAuth;
 
 type
   TFSniper = class(TForm)
@@ -89,6 +89,16 @@ type
     Example161: TMenuItem;
     N17CloneProductandaddtopricebook1: TMenuItem;
     Receipes1: TMenuItem;
+    AuthPassword: TRadioButton;
+    AuthOAuth: TRadioButton;
+    OAuthLoginBtn: TButton;
+    OAuthStatus: TLabel;
+    OAuthCallbackInfo: TLabel;
+    OAuthLogoutBtn: TButton;
+    AutoLogout: TCheckBox;
+    PasswordInfo: TPanel;
+    PasswordInfoTitle: TLabel;
+    PasswordInfoText: TLabel;
     procedure LinesLoadFromFileClick(Sender: TObject);
     procedure HeaderLoadFromFileClick(Sender: TObject);
     procedure BitBtn1Click(Sender: TObject);
@@ -139,13 +149,31 @@ type
     procedure Example151Click(Sender: TObject);
     procedure Example161Click(Sender: TObject);
     procedure N17CloneProductandaddtopricebook1Click(Sender: TObject);
+    procedure AuthModeClick(Sender: TObject);
+    procedure OAuthLoginBtnClick(Sender: TObject);
+    procedure OAuthParamsChange(Sender: TObject);
+    procedure OAuthLogoutBtnClick(Sender: TObject);
+    procedure AutoLogoutClick(Sender: TObject);
   private
     appDir : string;
     timestampDir : string;
-    procedure generateRun (dir : string; fname : tFileName; recordFrom : integer; recordTo : integer; numberOfLines : integer; processName : string);
+    // OAuth login (USalesforceOAuth); the tokens are kept in memory only
+    FOAuth             : TOAuthTokens;
+    FOAuthLoginUrl     : string;
+    FOAuthClientId     : string;
+    FOAuthClientSecret : string;
+    FOAuthWaiting      : boolean;
+    FOAuthCancel       : boolean;
+    FOAuthHandedOver   : boolean; //generated with the automatic logout: run.bat revokes this session when it finishes
+    procedure generateRun (dir : string; fname : tFileName; recordFrom : integer; recordTo : integer; numberOfLines : integer; processName : string; processCount : integer);
+    procedure ClearOAuthSession;
+    procedure UpdateAuthUI;
+    function  JavaCommand (const scriptFile, processName : string) : string;
+    procedure WriteOAuthProperties (const fileName : string);
   public
     defaultWorkingPath : string;
     function Generate : boolean;
+    procedure SetOAuthSession (const tokens : TOAuthTokens; const loginUrl, clientId : string);
   end;
 
 var
@@ -272,6 +300,9 @@ begin
  //Password.Text := getSystemParam('Password',Password.Text);
  processes.Text := getSystemParam('processes',processes.Text);
  workingDir.Text := getSystemParam('workingDir',defaultWorkingPath);
+ if getSystemParam('AuthMode','PASSWORD') = 'OAUTH' then AuthOAuth.Checked := true
+                                                    else AuthPassword.Checked := true;
+ UpdateAuthUI;
  if fileExists(defaultWorkingPath+'\tmpHeader.txt') then header.Lines.LoadFromFile(defaultWorkingPath+'\tmpHeader.txt');
  if fileExists(defaultWorkingPath+'\tmpLines.txt') then lines.Lines.LoadFromFile(defaultWorkingPath+'\tmpLines.txt');
 
@@ -292,12 +323,14 @@ begin
 end;
 
 
-procedure TFSniper.generateRun (dir : string; fname : tFileName; recordFrom : integer; recordTo : integer; numberOfLines : integer; processName : string);
+procedure TFSniper.generateRun (dir : string; fname : tFileName; recordFrom : integer; recordTo : integer; numberOfLines : integer; processName : string; processCount : integer);
 var f : textfile;
     n : integer;
 begin
   Header.Lines.SaveToFile(dir+'\Header.txt');
   Lines.Lines.SaveToFile(dir+'\Lines.txt');
+  //one file per process: ExecuteAnonymous.jar may write a refreshed access token into it
+  if AuthOAuth.Checked then WriteOAuthProperties(dir+'\oauth'+processName+'.properties');
 
   //RUN.BAT
   AssignFile(f,dir+fname);
@@ -305,34 +338,53 @@ begin
 
   if (numberOfLines>0) then begin
     WriteLn(f,'cd "'+dir+'"');
-    WriteLn(f,'call config.bat');
+    WriteLn(f,'call .\config.bat'); //.\ : also when cmd does not search the current folder (NoDefaultCurrentDirectoryInExePath)
     for n := recordFrom to recordTo Do begin
       WriteLn(f,'time /T');
       WriteLn(f,'echo script'+inttostr(n)+'');
       //do not expose the password on the screen while the processing is in progress
       WriteLn(f,'@echo off');
-      WriteLn(f,'java -Dfile.encoding=UTF8 -jar executeAnonymous.jar %url% %uname% %pass% %apiv% script'+inttostr(n)+'.txt >> general'+processName+'.log');
+      WriteLn(f,JavaCommand('script'+inttostr(n)+'.txt', processName));
       WriteLn(f,'@echo on');
       if (n mod 100 = 0) then begin
         RunBtn.Caption :=  inttostr(n) +' of ' + inttostr(numberOfLines);
         RunBtn.refresh;
       end;
     end;
+    //the end. The shared files (scripts, jar, config, tokens) are removed by the process which finishes last -
+    //an earlier one would delete them under the processes still running
+    if processCount > 1 then begin
+      WriteLn(f,'echo done> done'+processName+'.flag');
+      WriteLn(f,'set sniper_last=1');
+      for n := 1 to processCount do
+        WriteLn(f,'if not exist done_process_'+inttostr(n)+'.flag set sniper_last=0');
+      WriteLn(f,'if "%sniper_last%"=="0" goto sniper_end');
+    end;
+    //automatic logout: revokes the refresh token, so a copy of oauth*.properties is useless from now on
+    if AuthOAuth.Checked and AutoLogout.Checked then
+      WriteLn(f,'java -Dfile.encoding=UTF8 -jar executeAnonymous.jar -revoke oauth'+processName+'.properties >> general'+processName+'.log');
     WriteLn(f,'del config.bat');
+    if AuthOAuth.Checked then WriteLn(f,'del oauth*.properties');
     WriteLn(f,'del script*.txt');
-    WriteLn(f,'del run.bat');
+    if processCount > 1 then WriteLn(f,'del done*.flag');
     WriteLn(f,'del *.jar');
+    if processCount > 1 then WriteLn(f,':sniper_end');
     WriteLn(f,'pause');
+    //deletes this run*.bat (the idiom lets cmd finish the file cleanly)
+    WriteLn(f,'(goto) 2>nul & del "%~f0"');
     closeFile(f);
   end else begin
       WriteLn(f,'cd "'+dir+'"');
-      WriteLn(f,'call config.bat');
+      WriteLn(f,'call .\config.bat'); //.\ : also when cmd does not search the current folder (NoDefaultCurrentDirectoryInExePath)
       WriteLn(f,':do_while_loop_start');
       WriteLn(f,'time /T');
-      WriteLn(f,'Once you interrupt the processing manualy remember to delete the workinf folder as it contains the password!');
+      if AuthOAuth.Checked then
+        WriteLn(f,'echo When you stop run.bat (Ctrl+C), click Logout in Sniper or delete the working folder - it contains the OAuth tokens!')
+      else
+        WriteLn(f,'echo When you stop run.bat (Ctrl+C), delete the working folder - it contains the password!');
       //do not expose the password on the screen while the processing is in progress
       WriteLn(f,'@echo off');
-      WriteLn(f,'java -Dfile.encoding=UTF8 -jar executeAnonymous.jar %url% %uname% %pass% %apiv% script.txt >> general'+processName+'.log');
+      WriteLn(f,JavaCommand('script.txt', processName));
       WriteLn(f,'@echo on');
       WriteLn(f,'goto do_while_loop_start');
       closeFile(f);
@@ -344,6 +396,40 @@ begin
       );
       closeFile(f);
   end;
+end;
+
+// The call of ExecuteAnonymous.jar.
+//  password: java -jar executeAnonymous.jar <url> <user> <password+token> <api version> <script file>
+//  OAuth:    java -jar executeAnonymous.jar -oauth <properties file> <api version> <script file>
+//            properties: instance_url, access_token, refresh_token, login_url, client_id, client_secret
+//            (refresh_token / client_secret may be empty). When the access token has expired the jar gets
+//            a new one (grant_type=refresh_token at login_url) and writes it back to the file.
+function TFSniper.JavaCommand (const scriptFile, processName : string) : string;
+begin
+  if AuthOAuth.Checked then
+    result := 'java -Dfile.encoding=UTF8 -jar executeAnonymous.jar -oauth oauth'+processName+'.properties %apiv% '+scriptFile+' >> general'+processName+'.log'
+  else
+    result := 'java -Dfile.encoding=UTF8 -jar executeAnonymous.jar %url% %uname% %pass% %apiv% '+scriptFile+' >> general'+processName+'.log';
+end;
+
+procedure TFSniper.WriteOAuthProperties (const fileName : string);
+var f : textfile;
+  //java.util.Properties: the backslash is the escape character
+  function esc(const s : string) : string;
+  begin
+    result := StringReplace(s, '\', '\\', [rfReplaceAll]);
+  end;
+begin
+  AssignFile(f, fileName);
+  reWrite(f);
+  WriteLn(f,'# Salesforce OAuth tokens for ExecuteAnonymous.jar - SENSITIVE, deleted at the end of run.bat');
+  WriteLn(f,'instance_url='  + esc(FOAuth.InstanceUrl));
+  WriteLn(f,'access_token='  + esc(FOAuth.AccessToken));
+  WriteLn(f,'refresh_token=' + esc(FOAuth.RefreshToken));
+  WriteLn(f,'login_url='     + esc(FOAuthLoginUrl));
+  WriteLn(f,'client_id='     + esc(FOAuthClientId));
+  WriteLn(f,'client_secret=' + esc(FOAuthClientSecret));
+  closeFile(f);
 end;
 
 Function DateToYYYYMMDD_HHMMSSMI(Data : TDateTime) : ShortString;
@@ -399,6 +485,15 @@ var f : textfile;
     parameter20 : string;
 
 begin
+  if AuthOAuth.Checked and ((FOAuth.AccessToken = '') or FOAuthHandedOver) then begin
+    if FOAuthHandedOver then
+      showmessage('The previous run.bat logs out of Salesforce when it finishes, so its session cannot be used again.'+#13+#10+'Go back to step 1 and click "Login with Salesforce".')
+    else
+      showmessage('You are not logged in to Salesforce.'+#13+#10+'Go back to step 1 and click "Login with Salesforce".');
+    result := false;
+    exit;
+  end;
+
   timestampDir := workingDir.text + '/' + DateToYYYYMMDD_HHMMSSMI(now);
   FileCtrl.ForceDirectories( timestampDir );
   cleanUp(timestampDir, 'script*');
@@ -416,9 +511,11 @@ begin
   //CONFIG.BAT
   AssignFile(f, timestampDir+'\config.bat');
   reWrite(f);
-  WriteLn(f,'set url='+url.text);
-  WriteLn(f,'set uname='+User.text);
-  WriteLn(f,'set pass="'+Password.Text + SecurityToken.text+'"');
+  if not AuthOAuth.Checked then begin
+    WriteLn(f,'set url='+url.text);
+    WriteLn(f,'set uname='+User.text);
+    WriteLn(f,'set pass="'+Password.Text + SecurityToken.text+'"');
+  end; //OAuth: the tokens are in oauth*.properties (generateRun)
   WriteLn(f,'set apiv=53.0');
   closeFile(f);
 
@@ -434,7 +531,7 @@ begin
     if (recordTo > c+1) then recordTo := numberOfLines;
     if numberOfProcesses = 1 then processName := ''
       else processName := '_process_'+ intToStr(processNumber);
-    generateRun(timestampDir, '\run'+processName+'.bat', recordFrom, recordTo, numberOfLines, processName);
+    generateRun(timestampDir, '\run'+processName+'.bat', recordFrom, recordTo, numberOfLines, processName, numberOfProcesses);
   end;
 
   //script<x>.txt
@@ -506,6 +603,11 @@ begin
 
   RunBtn.Caption := 'Generate!';
   RunBtn.Enabled := true;
+  //the session now belongs to run.bat, which revokes it at the end (not in the infinite loop - it never ends)
+  if AuthOAuth.Checked and AutoLogout.Checked and (numberOfLines > 0) then begin
+    FOAuthHandedOver := true;
+    UpdateAuthUI;
+  end;
   result := true;
 end;
 
@@ -614,6 +716,8 @@ begin
   setSystemParam('processes',processes.Text);
   setSystemParam('User',User.Text);
   //setSystemParam('Password',Password.Text);
+  if AuthOAuth.Checked then setSystemParam('AuthMode','OAUTH')
+                       else setSystemParam('AuthMode','PASSWORD');
   header.Lines.SaveToFile(defaultWorkingPath+'\tmpHeader.txt');
   lines.Lines.SaveToFile(defaultWorkingPath+'\tmpLines.txt');
   setSystemParam('workingDir',workingDir.Text);
@@ -746,7 +850,159 @@ end;
 
 procedure TFSniper.PasswordChange(Sender: TObject);
 begin
- PasswordNotProvided.Visible := false;
+ UpdateAuthUI;
+end;
+
+procedure TFSniper.UpdateAuthUI;
+var oauth : boolean;
+begin
+ if csLoading in ComponentState then exit;
+ oauth := AuthOAuth.Checked;
+ Label6.Visible := not oauth;
+ User.Visible := not oauth;
+ Label7.Visible := not oauth;
+ Password.Visible := not oauth;
+ Label11.Visible := not oauth;
+ SecurityToken.Visible := not oauth;
+ PasswordInfo.Visible := not oauth;
+ OAuthLoginBtn.Visible := oauth;
+ OAuthStatus.Visible := oauth;
+ OAuthCallbackInfo.Visible := oauth;
+ AutoLogout.Visible := oauth;
+ OAuthLogoutBtn.Visible := oauth and (FOAuth.AccessToken <> '') and not FOAuthWaiting;
+
+ if FOAuthWaiting then begin
+   OAuthLoginBtn.Caption := 'Cancel login';
+   OAuthStatus.Caption := 'Waiting for the login in the browser...';
+ end else if FOAuthHandedOver then begin
+   OAuthLoginBtn.Caption := 'Login with Salesforce';
+   OAuthStatus.Caption := 'run.bat logs out when it finishes - log in again before the next Generate.';
+ end else if FOAuth.AccessToken <> '' then begin
+   OAuthLoginBtn.Caption := 'Login again';
+   OAuthStatus.Caption := 'Logged in: ' + FOAuth.InstanceUrl;
+ end else begin
+   OAuthLoginBtn.Caption := 'Login with Salesforce';
+   OAuthStatus.Caption := 'Not logged in.';
+ end;
+
+ if oauth then begin
+   PasswordNotProvided.Caption := 'You are not logged in (step 1: Login with Salesforce).';
+   PasswordNotProvided.Visible := (FOAuth.AccessToken = '') or FOAuthHandedOver;
+ end else begin
+   PasswordNotProvided.Caption := 'The password was not provided.';
+   PasswordNotProvided.Visible := Password.Text = '';
+ end;
+end;
+
+procedure TFSniper.AuthModeClick(Sender: TObject);
+begin
+ UpdateAuthUI;
+end;
+
+//the login url changed: the tokens belong to the previous one
+procedure TFSniper.OAuthParamsChange(Sender: TObject);
+begin
+ if FOAuthWaiting then exit;
+ ClearOAuthSession;
+ UpdateAuthUI;
+end;
+
+procedure TFSniper.ClearOAuthSession;
+begin
+ FOAuth.AccessToken := '';
+ FOAuth.RefreshToken := '';
+ FOAuth.InstanceUrl := '';
+ FOAuth.IdUrl := '';
+ FOAuthHandedOver := false;
+end;
+
+procedure TFSniper.SetOAuthSession (const tokens : TOAuthTokens; const loginUrl, clientId : string);
+begin
+ FOAuth := tokens;
+ FOAuthLoginUrl := OAuthNormalizeLoginUrl(loginUrl);
+ FOAuthClientId := clientId;
+ FOAuthClientSecret := '';
+ FOAuthHandedOver := false;
+ UpdateAuthUI;
+end;
+
+procedure TFSniper.OAuthLogoutBtnClick(Sender: TObject);
+var token : string;
+    revoked : boolean;
+begin
+ if FOAuth.RefreshToken <> '' then token := FOAuth.RefreshToken
+                              else token := FOAuth.AccessToken;
+ if token = '' then exit;
+ Screen.Cursor := crHourGlass;
+ try
+   revoked := OAuthRevoke(FOAuthLoginUrl, token);
+ except
+   on E: Exception do begin
+     Screen.Cursor := crDefault;
+     showmessage('Logout failed - the OAuth tokens are still valid.'+#13#10#13#10+E.Message+#13#10#13#10+
+                 'Try again or revoke them in Salesforce: Settings > Advanced User Details > OAuth Connected Apps.');
+     exit;
+   end;
+ end;
+ Screen.Cursor := crDefault;
+ ClearOAuthSession;
+ UpdateAuthUI;
+ if revoked then
+   showmessage('Logged out. The OAuth tokens have been revoked - also the copies in the working folders.')
+ else
+   showmessage('Logged out. The OAuth tokens were not valid any more (e.g. run.bat had already logged out).');
+end;
+
+procedure TFSniper.AutoLogoutClick(Sender: TObject);
+begin
+ if csLoading in ComponentState then exit;
+ //only a change made by the user asks (a change made in the code does not focus the check box)
+ if (not AutoLogout.Checked) and AutoLogout.Focused then
+   if MessageDlg('Without the automatic logout the OAuth tokens stay valid after run.bat finishes '+
+                 '(the refresh token usually until it is revoked).'+#13#10+
+                 'Anybody who copies the file oauth*.properties from the working folder can use your Salesforce access - '+
+                 'without your password and without MFA.'+#13#10#13#10+
+                 'You can revoke the tokens later with the Logout button (while Sniper is open) or in Salesforce: '+
+                 'Settings > Advanced User Details > OAuth Connected Apps.'+#13#10#13#10+
+                 'Turn the automatic logout off at your own risk?', mtWarning, [mbYes, mbNo], 0) <> mrYes then
+     AutoLogout.Checked := true;
+end;
+
+procedure TFSniper.OAuthLoginBtnClick(Sender: TObject);
+var tokens : TOAuthTokens;
+    clientId : string;
+begin
+ if FOAuthWaiting then begin
+   FOAuthCancel := true;
+   exit;
+ end;
+ FOAuthWaiting := true;
+ FOAuthCancel := false;
+ AuthPassword.Enabled := false;
+ AuthOAuth.Enabled := false;
+ url.Enabled := false;
+ UpdateAuthUI;
+ //no Connected App needed: Salesforce CLI app (see USalesforceOAuth); registry value OAuthClientId overrides it
+ clientId := trim(getSystemParam('OAuthClientId', OAUTH_DEFAULT_CLIENT_ID));
+ try
+   try
+     tokens := OAuthBrowserLogin(url.Text, clientId, '', FOAuthCancel);
+     SetOAuthSession(tokens, url.Text, clientId);
+     Application.BringToFront;
+   except
+     on EOAuthCancelled do ;
+     on E: Exception do begin
+       Application.BringToFront;
+       showmessage('OAuth login failed.'+#13+#10+#13+#10+E.Message);
+     end;
+   end;
+ finally
+   FOAuthWaiting := false;
+   AuthPassword.Enabled := true;
+   AuthOAuth.Enabled := true;
+   url.Enabled := true;
+   UpdateAuthUI;
+ end;
 end;
 
 procedure TFSniper.RunBtnClick(Sender: TObject);
@@ -760,7 +1016,7 @@ end;
 procedure TFSniper.MenuItem1Click(Sender: TObject);
 begin
   if not Generate then exit;
-  showmessage('DONE. Now you can run the script run.bat'+#13+#10+'Remember to keep working folder under key as it contains sensitive data, especially the password in the file config.bat');
+  showmessage('DONE. Now you can run the script run.bat'+#13+#10+'Remember to keep working folder under key as it contains sensitive data, especially the password in the file config.bat or the OAuth tokens in the files oauth*.properties');
   ShowFolder(timestampDir);
 end;
 

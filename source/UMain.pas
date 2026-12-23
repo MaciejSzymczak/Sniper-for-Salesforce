@@ -99,6 +99,7 @@ type
     PasswordInfo: TPanel;
     PasswordInfoTitle: TLabel;
     PasswordInfoText: TLabel;
+    Example18CPQTriggerControl1: TMenuItem;
     procedure LinesLoadFromFileClick(Sender: TObject);
     procedure HeaderLoadFromFileClick(Sender: TObject);
     procedure BitBtn1Click(Sender: TObject);
@@ -154,6 +155,7 @@ type
     procedure OAuthParamsChange(Sender: TObject);
     procedure OAuthLogoutBtnClick(Sender: TObject);
     procedure AutoLogoutClick(Sender: TObject);
+    procedure Example18CPQTriggerControl1Click(Sender: TObject);
   private
     appDir : string;
     timestampDir : string;
@@ -1109,6 +1111,12 @@ procedure TFSniper.N17CloneProductandaddtopricebook1Click(Sender: TObject);
 begin
  header.Lines.LoadFromFile( appDir + 'h17.txt' );
  lines.Lines.LoadFromFile( appDir + 'l17.txt' );
+end;
+
+procedure TFSniper.Example18CPQTriggerControl1Click(Sender: TObject);
+begin
+ header.Lines.LoadFromFile( appDir + 'h18.txt' );
+ lines.Lines.LoadFromFile( appDir + 'l18.txt' );
 end;
 
 end.

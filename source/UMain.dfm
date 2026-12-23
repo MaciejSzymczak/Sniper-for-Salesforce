@@ -1095,42 +1095,42 @@ object FSniper: TFSniper
       OnClick = WritingErrorToGenerallog1Click
     end
     object Example10Infiniteloop1: TMenuItem
-      Caption = '10: Infinite loop'
+      Caption = '3: Infinite loop'
       OnClick = Example10Infiniteloop1Click
     end
     object Receipes1: TMenuItem
       Caption = '=== Receipes ==='
     end
     object Mergeaccount1: TMenuItem
-      Caption = '3: Merge accounts'
+      Caption = '4: Merge accounts'
       OnClick = Mergeaccount1Click
     end
     object Example7Mergecontactsbasic1: TMenuItem
-      Caption = '4: Merge contacts (basic)'
+      Caption = '5: Merge contacts (basic)'
       OnClick = Example7Mergecontactsbasic1Click
     end
     object Mergecontacts1: TMenuItem
-      Caption = '5: Merge contacts (advanced)'
+      Caption = '6: Merge contacts (advanced)'
       OnClick = Mergecontacts1Click
     end
     object Example5ConvertLead1: TMenuItem
-      Caption = '6: Convert Leads'
+      Caption = '7: Convert Leads'
       OnClick = Example5ConvertLead1Click
     end
     object Example6ConvertAttachmentsintoFiles1: TMenuItem
-      Caption = '7: Convert Attachments into Files'
+      Caption = '8: Convert Attachments into Files'
       OnClick = Example6ConvertAttachmentsintoFiles1Click
     end
     object Example8Lockopportunities1: TMenuItem
-      Caption = '8: Lock opportunities'
+      Caption = '9: Lock opportunities'
       OnClick = Example8Lockopportunities1Click
     end
     object Example9OpportunitySplit1: TMenuItem
-      Caption = '9: OpportunitySplit'
+      Caption = '10: OpportunitySplit'
       OnClick = Example9OpportunitySplit1Click
     end
     object Example11AccountFuzzySearch1: TMenuItem
-      Caption = '11:Account: Fuzzy Search'
+      Caption = '11: Account: Fuzzy Search'
       OnClick = Example11AccountFuzzySearch1Click
     end
     object Example12RevertoppownersfromOpportunityFieldHistory1: TMenuItem
@@ -1142,20 +1142,24 @@ object FSniper: TFSniper
       OnClick = Example13TansferAccountstonewowner1Click
     end
     object Example161: TMenuItem
-      Caption = '16: User: Change Role'
+      Caption = '14: User: Change Role'
       OnClick = Example161Click
     end
     object Example151: TMenuItem
-      Caption = '15:Adding Products to Pricebooks'
+      Caption = '15: Adding Products to Pricebooks'
       OnClick = Example151Click
     end
     object N17CloneProductandaddtopricebook1: TMenuItem
-      Caption = '17: Clone Product and add to pricebook'
+      Caption = '16: Clone Product and add to pricebook'
       OnClick = N17CloneProductandaddtopricebook1Click
     end
     object Example14Copyproducttoanotherpricebook1: TMenuItem
-      Caption = '14: Copy products between pricebooks'
+      Caption = '17: Copy products between pricebooks'
       OnClick = Example14Copyproducttoanotherpricebook1Click
+    end
+    object Example18CPQTriggerControl1: TMenuItem
+      Caption = '18: CPQ data fix with CPQ triggers off (SBQQ.TriggerControl)'
+      OnClick = Example18CPQTriggerControl1Click
     end
   end
   object Gen: TPopupMenu

@@ -1,0 +1,65 @@
+/*
+ * Example 18: CPQ data fix with the CPQ triggers turned off
+ *             SBQQ.TriggerControl.disable() / SBQQ.TriggerControl.enable()
+ *
+ * The triggers of the CPQ package (Salesforce CPQ, SBQQ) recalculate the quote (prices, totals) on every update
+ * of SBQQ__Quote__c / SBQQ__QuoteLine__c. For a pure data fix this is not wanted (slow, may change prices, may hit limits):
+ * turn the CPQ triggers off, update, and turn them on again - in a finally block, so they are enabled again
+ * even if the update fails.
+ *
+ * This example: quote lines of the primary quote of the opportunity get SBQQ__SubscriptionPricing__c and
+ * SBQQ__SubscriptionType__c from the product, where the line value is blank and the product has a value.
+ * (A quote line without SBQQ__SubscriptionPricing__c is not a subscription: when the opportunity is contracted,
+ *  CPQ creates no subscription and - with no subscription at all - no contract.)
+ *
+ * Lines: one Opportunity Id per line (:parameter1), no header line
+ * Result: a task per opportunity
+ *   select Subject, CreatedDate from Task where Subject like 'SNIPER18%' order by CreatedDate desc
+ *   delete [select Id from Task where Subject like 'SNIPER18%'];
+ *
+ * Please mind:
+ *   - SBQQ.TriggerControl turns off the CPQ package triggers only - your own triggers, flows and validation rules still run
+ *   - it is valid for the current transaction only (here: one opportunity)
+ *   - the quote is NOT recalculated: if the change influences the price, recalculate the quote afterwards
+ *   - records locked by an approval process can be updated by an administrator only
+ *
+ * @author Maciej Szymczak
+ * @version 2026.12.23
+ */
+Id oppId = ':parameter1';
+String taskPrefix = 'SNIPER18 ' + oppId + ' ';
+try {
+    List<SBQQ__QuoteLine__c> lines = [
+        SELECT Id, SBQQ__SubscriptionPricing__c, SBQQ__SubscriptionType__c,
+               SBQQ__Product__r.SBQQ__SubscriptionPricing__c, SBQQ__Product__r.SBQQ__SubscriptionType__c
+        FROM SBQQ__QuoteLine__c
+        WHERE SBQQ__Quote__r.SBQQ__Primary__c = true
+          AND SBQQ__Quote__r.SBQQ__Opportunity2__c = :oppId
+    ];
+    List<SBQQ__QuoteLine__c> toUpdate = new List<SBQQ__QuoteLine__c>();
+    for (SBQQ__QuoteLine__c ql : lines) {
+        Boolean changed = false;
+        if (ql.SBQQ__SubscriptionPricing__c == null && ql.SBQQ__Product__r.SBQQ__SubscriptionPricing__c != null) {
+            ql.SBQQ__SubscriptionPricing__c = ql.SBQQ__Product__r.SBQQ__SubscriptionPricing__c;
+            changed = true;
+        }
+        if (ql.SBQQ__SubscriptionType__c == null && ql.SBQQ__Product__r.SBQQ__SubscriptionType__c != null) {
+            ql.SBQQ__SubscriptionType__c = ql.SBQQ__Product__r.SBQQ__SubscriptionType__c;
+            changed = true;
+        }
+        if (changed) toUpdate.add(ql);
+    }
+
+    // CPQ triggers off: the quote is not recalculated
+    SBQQ.TriggerControl.disable();
+    try {
+        update toUpdate;
+    } finally {
+        // always on again, also when the update fails
+        SBQQ.TriggerControl.enable();
+    }
+
+    insert new Task(Subject = taskPrefix + 'OK: ' + toUpdate.size() + ' of ' + lines.size() + ' quote lines updated');
+} catch (Exception e) {
+    insert new Task(Subject = (taskPrefix + 'ERROR: ' + e.getMessage() + ' Line:' + e.getLineNumber()).left(255));
+}

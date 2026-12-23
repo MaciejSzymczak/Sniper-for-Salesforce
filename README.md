@@ -23,7 +23,7 @@ It is as easy as it looks, and it saves a lot of time.
 
 Sniper is **free** to use.
 
-## Example
+## Example 1
 
 ```apex
 Approval.lock('0064J000005Qk7cQAC');
@@ -34,6 +34,34 @@ Approval.lock('0064J000005Qk7gQAC');
 ```
 
 Sniper runs each line for you, one after another.
+
+## Example 2: CPQ data fix with the CPQ triggers turned off
+
+The Salesforce CPQ triggers recalculate the quote on every update of a quote line.
+For a plain data fix you usually do not want that: turn them off with `SBQQ.TriggerControl.disable()`
+and turn them on again in a `finally` block, so they come back even if the update fails.
+
+**Header** (shared code; `:parameter1`, `:parameter2` are the columns of each line):
+
+```apex
+SBQQ.TriggerControl.disable();
+try {
+    update new SBQQ__QuoteLine__c(Id = ':parameter1', SBQQ__Description__c = ':parameter2');
+} finally {
+    SBQQ.TriggerControl.enable();
+}
+```
+
+**Lines** (one quote line per line: Id, new description):
+
+```
+a0X000000000001AAA,Annual subscription
+a0X000000000002AAA,Search credits
+a0X000000000003AAA,One-time setup
+```
+
+Please mind: only the CPQ package triggers are turned off (your own triggers, flows and validation rules still run),
+and the quote is not recalculated. A complete example is in the app: **Examples → 18**.
 
 ## Requirements
 

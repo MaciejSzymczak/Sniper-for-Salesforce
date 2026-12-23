@@ -84,6 +84,8 @@ and the quote is not recalculated. A complete example is in the app: **Examples 
 
 💼 [Maciej Szymczak on LinkedIn](https://www.linkedin.com/in/maciej-szymczak-a818a011/)
 
+💼 [Em Coste on LinkedIn](https://www.linkedin.com/in/emcoste/)
+
 ---
 
 <p align="center">Enjoy it! 🚀</p>

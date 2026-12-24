@@ -1,0 +1,2 @@
+# Hide the language statistics bar on GitHub (Linguist): no language is counted.
+* linguist-detectable=false

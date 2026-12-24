@@ -1,5 +1,5 @@
 <h1 align="center">🎯 Sniper for Salesforce</h1>
-<p align="center"><b>Run Apex code for a series of records, quickly and safely.</b></p>
+<p align="center"><b>Run Apex code for a series of records, quickly.</b></p>
 
 ---
 
@@ -66,12 +66,16 @@ and the quote is not recalculated. A complete example is in the app: **Examples 
 ## Requirements
 
 - Windows
+- **Java** (Java 8 or newer is recommended; Java 7 is the minimum). Sniper runs Apex through `java -jar ExecuteAnonymous.jar`,
+  and the installer does **not** include Java. Install a Java runtime (for example [Eclipse Temurin](https://adoptium.net/))
+  and make sure the `java` command works in a Command Prompt (`java -version`). Without Java, Sniper cannot run any code.
 
 ## Installation
 
-1. Download [install.exe](https://github.com/MaciejSzymczak/Sniper-for-Salesforce/tree/main/source/install.exe).
-2. Run it on your Windows machine.
-3. Log in in your browser (OAuth) or with your Salesforce username, password and security token.
+1. Install Java, if it is not installed yet (see [Requirements](#requirements)).
+2. Download [install.exe](https://github.com/MaciejSzymczak/Sniper-for-Salesforce/tree/main/source/install.exe).
+3. Run it on your Windows machine.
+4. Log in in your browser (OAuth) or with your Salesforce username, password and security token.
 
 ## Demo
 
@@ -79,6 +83,11 @@ and the quote is not recalculated. A complete example is in the app: **Examples 
 
 > [!NOTE]
 > The video was recorded with an older version of Sniper. The current version can also log in with **OAuth** (in your browser, with MFA / SSO, no password or security token needed); the video does not show this yet.
+
+## License
+
+Sniper is released under the [MIT License](LICENSE): you may use, copy, modify and distribute it, also commercially,
+as long as the copyright notice and the license text are kept. The software is provided "as is", without warranty.
 
 ## Contact
 
